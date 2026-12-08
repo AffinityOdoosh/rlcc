@@ -9,8 +9,9 @@
     'summary': 'Affinity RLCC Extension Module',
     'description': '''Affinity RLCC Extension Module''',
     'version': '18.0',
-    'depends': ['affinity_purchase_request', 'sale'],
+    'depends': ['affinity_purchase_request', 'hr', 'sale'],
     'data': [
+        'views/hr_employee_views.xml',
         'views/product_template_views.xml',
         'views/purchase_request_views.xml',
         'views/res_partner_views.xml',
