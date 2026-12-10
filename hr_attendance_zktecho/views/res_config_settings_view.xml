@@ -1,13 +1,10 @@
-<?xml version="1.0" encoding="UTF-8">
-
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
 	<data>
-		<record id="inherited_res_config_settings_view_form"
-			model="ir.ui.view">
+		<record id="inherited_res_config_settings_view_form" model="ir.ui.view">
 			<field name="name">res.config.settings.view.form.inherit</field>
 			<field name="model">res.config.settings</field>
-			<field name="inherit_id"
-				ref="hr_attendance.res_config_settings_view_form" />
+			<field name="inherit_id" ref="hr_attendance.res_config_settings_view_form" />
 			<field name="arch" type="xml">
 				<xpath expr="//app[@name='hr_attendance']" position="inside">
 					<block title="Duplicate &amp; Multiple Punches" name="dup_bunches">
