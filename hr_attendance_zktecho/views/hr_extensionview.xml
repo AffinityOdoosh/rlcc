@@ -135,7 +135,7 @@
 							<field name="is_missing" invisible="1" />
 						</group>
 						<notebook>
-							<page string="Conflict Details" attrs="{'invisible': [('conflict_status', '!=', 'conflict')]}">
+							<page string="Conflict Details" invisible="conflict_status != 'conflict'">
 								<group>
 									<group>
 										<field name="conflict_type"/>
@@ -154,8 +154,8 @@
 								<group string="Quick Actions">
 									<button name="action_mark_resolved" string="Mark as Resolved" type="object" class="btn-primary"/>
 									<button name="action_delete" string="Delete This Record" type="object" class="btn-danger"/>
-									<button name="action_convert_to_sign_in" string="Convert to Sign In" type="object" attrs="{'invisible': [('attendance_status', '=', 'sign_in')]}"/>
-									<button name="action_convert_to_sign_out" string="Convert to Sign Out" type="object" attrs="{'invisible': [('attendance_status', '=', 'sign_out')]}"/>
+									<button name="action_convert_to_sign_in" string="Convert to Sign In" type="object" invisible="attendance_status == 'sign_in'"/>
+									<button name="action_convert_to_sign_out" string="Convert to Sign Out" type="object" invisible="attendance_status == 'sign_out'"/>
 								</group>
 							</page>
 						</notebook>
