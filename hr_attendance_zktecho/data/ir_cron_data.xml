@@ -10,9 +10,7 @@
             <field name="code">model._auto_process_attendances()</field>
             <field name="interval_number">5</field>
             <field name="interval_type">minutes</field>
-            <field name="numbercall">-1</field>
             <field name="active" eval="True"/>
-            <field name="doall">False</field>
         </record>
 
         <!-- Auto Sign-Out at 23:59 Daily -->
@@ -23,9 +21,7 @@
             <field name="code">model._auto_sign_out_missing()</field>
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
-            <field name="numbercall">-1</field>
             <field name="active" eval="True"/>
-            <field name="doall">False</field>
             <field name="nextcall" eval="(datetime.datetime.now() + datetime.timedelta(days=1)).replace(hour=23, minute=59, second=0, microsecond=0)"/>
         </record>
 
