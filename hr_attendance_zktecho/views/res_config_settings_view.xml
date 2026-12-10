@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8">
 
 <odoo>
 	<data>
@@ -14,6 +14,23 @@
 						<setting string="Do not fetch multiple punches within" help="The time in which multiple attendance punches aren't fetched/ignored">
 							<field name="duplicate_punches_seconds" style="width: 40px;"/>
 							<span> seconds</span>
+						</setting>
+					</block>
+					<block title="Auto Processing Settings" name="auto_processing">
+						<setting string="Auto Process After Fetch" help="Automatically process attendances after fetching from device">
+							<field name="auto_process_after_fetch"/>
+						</setting>
+						<setting string="Auto Process Interval (minutes)" help="Interval in minutes for auto-processing scheduled action">
+							<field name="auto_process_interval"/>
+						</setting>
+						<setting string="Enable Conflict Detection" help="Enable automatic conflict detection">
+							<field name="enable_conflict_detection"/>
+						</setting>
+						<setting string="Enable Auto Sign Out" help="Automatically create sign_out for employees who forgot to sign out">
+							<field name="enable_auto_sign_out"/>
+						</setting>
+						<setting string="Auto Sign Out Fallback Hour" help="Fallback hour (0-23) for auto sign-out when shift end time is not available">
+							<field name="auto_sign_out_fallback_hour"/>
 						</setting>
 					</block>
 				</xpath>

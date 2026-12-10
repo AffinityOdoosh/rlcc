@@ -33,7 +33,7 @@
 				</form>
 			</field>
 		</record>
-		
+
 		<record id="employee_att_devices_view_tree" model="ir.ui.view">
 			<field name="name">Employees Attendance Devices Tree View</field>
 			<field name="model">employee.attendance.devices</field>
@@ -56,6 +56,10 @@
 					<field name="date" />
 					<field name="attendance_status" />
 					<field name="employee_id" />
+					<field name="conflict_status" widget="badge" decoration-danger="conflict_status == 'conflict'" decoration-success="conflict_status == 'no_conflict' and moved == True" decoration-info="conflict_status == 'no_conflict' and moved == False"/>
+					<field name="conflict_type" optional="show"/>
+					<field name="auto_processed" optional="hide"/>
+					<field name="auto_sign_out" widget="boolean_toggle" optional="show"/>
 				</list>
 			</field>
 		</record>
@@ -91,6 +95,16 @@
 					<filter icon="terp-stock_align_left_24" string="Missing Attendance" name="filter_missing_attendance"
 						domain="[('is_missing', '=', True)]" />
 					<separator />
+					<filter string="Conflicts" name="conflicts" domain="[('conflict_status', '=', 'conflict')]"/>
+					<filter string="No Conflicts" name="no_conflicts" domain="[('conflict_status', '=', 'no_conflict')]"/>
+					<filter string="Auto Processed" name="auto_processed" domain="[('auto_processed', '=', True)]"/>
+					<filter string="Auto Sign Out" name="auto_sign_out" domain="[('auto_sign_out', '=', True)]"/>
+					<filter string="Manual Required" name="manual_required" domain="[('conflict_status', '=', 'conflict'), ('moved', '=', False)]"/>
+					<separator />
+					<filter string="Consecutive Sign In" name="consecutive_sign_in" domain="[('conflict_type', '=', 'consecutive_sign_in')]"/>
+					<filter string="Consecutive Sign Out" name="consecutive_sign_out" domain="[('conflict_type', '=', 'consecutive_sign_out')]"/>
+					<filter string="Single Punch" name="single_punch" domain="[('conflict_type', '=', 'single_punch')]"/>
+					<separator />
 					<filter name="groupby_name" string="Month" context="{'group_by':'name'}" />
 					<filter name="week_days" string="Week Days" context="{'group_by':'day_name'}" />
 					<separator />
@@ -120,6 +134,31 @@
 							<field name="moved" readonly="True" string="Moved"/>
 							<field name="is_missing" invisible="1" />
 						</group>
+						<notebook>
+							<page string="Conflict Details" attrs="{'invisible': [('conflict_status', '!=', 'conflict')]}">
+								<group>
+									<group>
+										<field name="conflict_type"/>
+										<field name="conflict_status"/>
+									</group>
+									<group>
+										<field name="auto_processed"/>
+										<field name="processed_at"/>
+										<field name="auto_sign_out"/>
+									</group>
+								</group>
+								<group>
+									<field name="conflict_reason" nolabel="1" colspan="2"/>
+									<field name="conflict_suggestion" nolabel="1" colspan="2"/>
+								</group>
+								<group string="Quick Actions">
+									<button name="action_mark_resolved" string="Mark as Resolved" type="object" class="btn-primary"/>
+									<button name="action_delete" string="Delete This Record" type="object" class="btn-danger"/>
+									<button name="action_convert_to_sign_in" string="Convert to Sign In" type="object" attrs="{'invisible': [('attendance_status', '=', 'sign_in')]}"/>
+									<button name="action_convert_to_sign_out" string="Convert to Sign Out" type="object" attrs="{'invisible': [('attendance_status', '=', 'sign_out')]}"/>
+								</group>
+							</page>
+						</notebook>
 					</sheet>
 					<chatter/>
 					<!-- <div class="oe_chatter">
@@ -142,11 +181,11 @@
 		<!-- Menu for Draft Attendance -->
 		<menuitem name="Manage Attendances" id="menu_hr_attendance_manage_attendances" parent="hr_attendance.menu_hr_attendance_root"
 			sequence="20" groups="hr_attendance.group_hr_attendance_officer" />
-			
+
 		<record model="ir.ui.menu" id="hr_attendance.menu_hr_attendance_view_attendances">
 			<field name="parent_id" ref="hr_attendance_zktecho.menu_hr_attendance_manage_attendances"/>
 		</record>
-			
+
 		<menuitem name="Draft Attendances" id="hr_draft_attendance_menu"
 			parent="menu_hr_attendance_manage_attendances" action="hrdraftattendance_action"
 			sequence="2" groups="hr_attendance.group_hr_attendance_officer" />

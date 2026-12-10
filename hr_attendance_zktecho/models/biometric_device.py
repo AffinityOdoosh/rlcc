@@ -141,13 +141,15 @@ class BiomtericDeviceInfo(models.Model):
                                                      'employee_id':employees.name.id,
                                                      'date':lattendance.timestamp.date(),
                                                      'attendance_status': action,
-                                                     'day_name': lattendance.timestamp.strftime('%A')})
+                                                     'day_name': lattendance.timestamp.strftime('%A'),
+                                                     'conflict_status': 'no_conflict'})
                                 else:
                                     atten_id = hr_attendance.create({'name':atten_time,
                                                                      'employee_id':employees.name.id,
                                                                      'date':lattendance.timestamp.date(),
                                                                      'attendance_status': action,
-                                                                     'day_name': lattendance.timestamp.strftime('%A')})
+                                                                     'day_name': lattendance.timestamp.strftime('%A'),
+                                                                     'conflict_status': 'no_conflict'})
                                     _logger.info('Creating Draft Attendance Record: ' + str(atten_id) + 'For '+ str(employees.name.name))                                
                         except Exception as e:
                             _logger.error('Exception' + str(e))
@@ -172,6 +174,11 @@ class BiomtericDeviceInfo(models.Model):
         finally:
             if conn:
                 conn.disconnect()
+
+            # Auto-process after fetch (can be controlled by config)
+            auto_process = self.env['ir.config_parameter'].sudo().get_param('hr_attendance_zktecho.auto_process_after_fetch', default='True')
+            if auto_process == 'True':
+                hr_attendance._auto_process_attendances()
         return True
 
     def download_attendance_oldapi(self):
@@ -245,13 +252,15 @@ class BiomtericDeviceInfo(models.Model):
                                                      'employee_id':employees.name.id,
                                                      'date':lattendance.timestamp.date(),
                                                      'attendance_status': action,
-                                                     'day_name': lattendance.timestamp.strftime('%A')})
+                                                     'day_name': lattendance.timestamp.strftime('%A'),
+                                                     'conflict_status': 'no_conflict'})
                                 else:
                                     atten_id = hr_attendance.create({'name':atten_time,
                                                                      'employee_id':employees.name.id,
                                                                      'date':lattendance.timestamp.date(),
                                                                      'attendance_status': action,
-                                                                     'day_name': lattendance.timestamp.strftime('%A')})
+                                                                     'day_name': lattendance.timestamp.strftime('%A'),
+                                                                     'conflict_status': 'no_conflict'})
                                     _logger.info('Creating Draft Attendance Record: ' + str(atten_id) + 'For '+ str(employees.name.name))                                
                         except Exception as e:
                             _logger.error('Exception' + str(e))
@@ -277,6 +286,11 @@ class BiomtericDeviceInfo(models.Model):
         finally:
             if conn:
                 conn.disconnect()
+
+            # Auto-process after fetch (can be controlled by config)
+            auto_process = self.env['ir.config_parameter'].sudo().get_param('hr_attendance_zktecho.auto_process_after_fetch', default='True')
+            if auto_process == 'True':
+                hr_attendance._auto_process_attendances()
         return True
 
     name = fields.Char(string='Device', required=True)

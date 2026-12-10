@@ -11,6 +11,7 @@
     'depends': ['base', 'hr', 'hr_contract', 'hr_attendance', 'resource','hr_attendance_work_hours'],
     'data': [
         'data/zk_techo_data.xml',
+        'data/ir_cron_data.xml',
         'security/biometricdevice_security.xml',
         'security/ir.model.access.csv',
         'views/res_config_settings_view.xml',

@@ -4,8 +4,10 @@ from odoo import api, fields, models, exceptions, _
     
 class HrAttendance(models.Model):
     _inherit = 'hr.attendance'
-    
+
     is_missing = fields.Boolean('Missing', default=False)
+    auto_sign_out = fields.Boolean('Auto Sign Out', default=False, tracking=True,
+        help="Marked True if check_out was automatically generated due to missing actual check_out")
 
     @api.constrains('check_in', 'check_out', 'employee_id')
     def _check_validity(self):

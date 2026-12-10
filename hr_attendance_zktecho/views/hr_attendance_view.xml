@@ -9,7 +9,30 @@
 	        <field name="arch" type="xml">
                 <filter name="nocheckout" position="after">
                 	<filter string="Missing Attenadnace" name="is_missing" domain="[('is_missing', '=', True)]"/>
+                	<filter string="Auto Sign Out" name="auto_sign_out" domain="[('auto_sign_out', '=', True)]"/>
                 </filter>
+	        </field>
+	    </record>
+
+	    <record id="hr_attendance_view_tree_zktecho" model="ir.ui.view">
+	        <field name="name">hr_attendance_view_tree_zktecho</field>
+	        <field name="model">hr.attendance</field>
+            <field name="inherit_id" ref="hr_attendance.hr_attendance_view_tree"/>
+	        <field name="arch" type="xml">
+                <field name="check_out" position="after">
+                	<field name="auto_sign_out" widget="boolean_toggle" optional="show"/>
+                </field>
+	        </field>
+	    </record>
+
+	    <record id="hr_attendance_view_form_zktecho" model="ir.ui.view">
+	        <field name="name">hr_attendance_view_form_zktecho</field>
+	        <field name="model">hr.attendance</field>
+            <field name="inherit_id" ref="hr_attendance.hr_attendance_view_form"/>
+	        <field name="arch" type="xml">
+                <field name="check_out" position="after">
+                	<field name="auto_sign_out" readonly="1"/>
+                </field>
 	        </field>
 	    </record>
 
