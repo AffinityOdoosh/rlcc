@@ -198,92 +198,96 @@ class hrDraftAttendance(models.Model):
             employee = self.env['hr.employee'].browse(emp_id)
             _logger.info(f'Processing employee: {employee.name} with {len(attendances)} attendances')
             
-            # Check for open attendance in hr.attendance
-            open_att = self.env['hr.attendance'].search([
-                ('employee_id', '=', emp_id),
-                ('check_out', '=', False),
-            ], limit=1)
-            
-            if open_att:
-                local_check_in = fields.Datetime.context_timestamp(self, open_att.check_in)
-                _logger.warning(f'Employee {employee.name} has open attendance since {local_check_in} (UTC: {open_att.check_in})')
-                # Mark all as conflict
-                for att in attendances:
-                    att.write({
-                        'conflict_status': 'conflict',
-                        'conflict_type': 'existing_open_attendance',
-                        'conflict_reason': f'Employee has open attendance since {local_check_in} (UTC: {open_att.check_in}). Cannot process new attendances.',
-                        'conflict_suggestion': 'Option 1: Close the existing attendance manually\nOption 2: Delete the open attendance if it was a mistake\nOption 3: Re-click Reprocess after fixing',
-                    })
-                continue  # Skip this employee
-            
-            attendances.sort(key=lambda a: a.name)
-            last_created_rec = None
-
-            for att in attendances:
-                if att.attendance_status == 'sign_in':
-                    _logger.info(f'Processing sign_in: {att.name} for {att.employee_id.name}')
-                    vals = {
-                        'employee_id': att.employee_id.id,
-                        'check_in': att.name,
-                    }
-                    existing = self.env['hr.attendance'].search([
-                        ('check_in', '=', att.name),
-                        ('employee_id', '=', att.employee_id.id),
+            try:
+                # Use savepoint to isolate this employee's transaction
+                with self.env.cr.savepoint():
+                    # Check for open attendance in hr.attendance
+                    open_att = self.env['hr.attendance'].search([
+                        ('employee_id', '=', emp_id),
+                        ('check_out', '=', False),
                     ], limit=1)
+                    
+                    if open_att:
+                        local_check_in = fields.Datetime.context_timestamp(self, open_att.check_in)
+                        _logger.warning(f'Employee {employee.name} has open attendance since {local_check_in} (UTC: {open_att.check_in})')
+                        # Mark all as conflict
+                        for att in attendances:
+                            att.write({
+                                'conflict_status': 'conflict',
+                                'conflict_type': 'existing_open_attendance',
+                                'conflict_reason': f'Employee has open attendance since {local_check_in} (UTC: {open_att.check_in}). Cannot process new attendances.',
+                                'conflict_suggestion': 'Option 1: Close the existing attendance manually\nOption 2: Delete the open attendance if it was a mistake\nOption 3: Re-click Reprocess after fixing',
+                            })
+                        # Commit the conflict marking
+                        self.env.cr.commit()
+                        break  # Skip this employee
+                    
+                    attendances.sort(key=lambda a: a.name)
+                    last_created_rec = None
 
-                    if not existing:
-                        last_created_rec = self.env['hr.attendance'].create(vals)
-                        att.write({
-                            'moved': True,
-                            'moved_to': last_created_rec.id,
-                            'auto_processed': True,
-                            'processed_at': fields.Datetime.now(),
-                        })
-                        _logger.info(f'Auto-created attendance for {att.employee_id.name} at {att.name}, record id: {last_created_rec.id}')
-                    else:
-                        att.write({
-                            'moved': True,
-                            'moved_to': existing.id,
-                            'auto_processed': True,
-                            'processed_at': fields.Datetime.now(),
-                        })
-                        _logger.info(f'Linked to existing attendance for {att.employee_id.name} at {att.name}')
-                        last_created_rec = existing
+                    for att in attendances:
+                        if att.attendance_status == 'sign_in':
+                            vals = {
+                                'employee_id': att.employee_id.id,
+                                'check_in': att.name,
+                            }
+                            existing = self.env['hr.attendance'].search([
+                                ('check_in', '=', att.name),
+                                ('employee_id', '=', att.employee_id.id),
+                            ], limit=1)
 
-                elif att.attendance_status == 'sign_out':
-                    _logger.info(f'Processing sign_out: {att.name} for {att.employee_id.name}')
-                    _logger.info(f'last_created_rec exists: {last_created_rec is not None}')
-                    if last_created_rec:
-                        _logger.info(f'last_created_rec id: {last_created_rec.id}, employee_id: {last_created_rec.employee_id.id}')
-                        _logger.info(f'current att employee_id: {att.employee_id.id}')
-                        _logger.info(f'last_created_rec check_in: {last_created_rec.check_in}')
-                        _logger.info(f'Employee IDs match: {last_created_rec.employee_id.id == att.employee_id.id}')
+                            if not existing:
+                                last_created_rec = self.env['hr.attendance'].create(vals)
+                                att.write({
+                                    'moved': True,
+                                    'moved_to': last_created_rec.id,
+                                    'auto_processed': True,
+                                    'processed_at': fields.Datetime.now(),
+                                })
+                                _logger.info(f'Created attendance for {att.employee_id.name} at {att.name}')
+                            else:
+                                att.write({
+                                    'moved': True,
+                                    'moved_to': existing.id,
+                                    'auto_processed': True,
+                                    'processed_at': fields.Datetime.now(),
+                                })
+                                _logger.info(f'Linked to existing attendance for {att.employee_id.name} at {att.name}')
+                                last_created_rec = existing
 
-                    if last_created_rec and last_created_rec.employee_id.id == att.employee_id.id:
-                        last_created_rec.write({
-                            'check_out': att.name,
-                            'auto_sign_out': att.auto_sign_out,
-                        })
-                        att.write({
-                            'moved': True,
-                            'moved_to': last_created_rec.id,
-                            'auto_processed': True,
-                            'processed_at': fields.Datetime.now(),
-                        })
-                        _logger.info(f'Auto-updated attendance for {att.employee_id.name} with check_out at {att.name}')
-                        last_created_rec = None
-                    else:
-                        # If no matching sign_in, mark as conflict
-                        reason = f"Sign Out without Sign In: Punch at {att.name} has no preceding sign_in."
-                        suggestion = "Option 1: Manually add the missing sign_in\nOption 2: Delete this sign_out if it's an error."
-                        att.write({
-                            'conflict_status': 'conflict',
-                            'conflict_type': 'missing_sign_in',
-                            'conflict_reason': reason,
-                            'conflict_suggestion': suggestion,
-                        })
-                        _logger.warning(f'Sign_out without matching sign_in for {att.employee_id.name} at {att.name}')
+                        elif att.attendance_status == 'sign_out':
+                            if last_created_rec and last_created_rec.employee_id.id == att.employee_id.id:
+                                last_created_rec.write({
+                                    'check_out': att.name,
+                                    'auto_sign_out': att.auto_sign_out,
+                                })
+                                att.write({
+                                    'moved': True,
+                                    'moved_to': last_created_rec.id,
+                                    'auto_processed': True,
+                                    'processed_at': fields.Datetime.now(),
+                                })
+                                _logger.info(f'Updated attendance for {att.employee_id.name} with check_out at {att.name}')
+                                last_created_rec = None
+                            else:
+                                # If no matching sign_in, mark as conflict
+                                reason = f"Sign Out without Sign In: Punch at {att.name} has no preceding sign_in."
+                                suggestion = "Option 1: Manually add the missing sign_in\nOption 2: Delete this sign_out if it's an error."
+                                att.write({
+                                    'conflict_status': 'conflict',
+                                    'conflict_type': 'missing_sign_in',
+                                    'conflict_reason': reason,
+                                    'conflict_suggestion': suggestion,
+                                })
+                                _logger.warning(f'Sign_out without matching sign_in for {att.employee_id.name} at {att.name}')
+                    # Commit this employee's successful processing
+                    self.env.cr.commit()
+                    
+            except Exception as e:
+                _logger.error(f'Employee {employee.name} processing failed, rolling back: {e}')
+                # This employee's records are rolled back due to savepoint
+                # But other employees continue processing
+                continue
 
         _logger.info('Auto-processing completed')
 
